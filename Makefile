@@ -1,4 +1,4 @@
-.PHONY: up down logs test lint migrate revision seed compose-check terraform-fmt terraform-validate
+.PHONY: up down logs test lint migrate revision seed compose-check terraform-fmt terraform-validate terraform-plan
 
 up:
 	docker compose up --build
@@ -32,3 +32,6 @@ terraform-fmt:
 
 terraform-validate:
 	terraform -chdir=infra/terraform validate
+
+terraform-plan:
+	terraform -chdir=infra/terraform plan
