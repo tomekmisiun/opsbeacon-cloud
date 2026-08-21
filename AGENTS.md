@@ -1,6 +1,6 @@
 # Project: OpsBeacon
 
-OpsBeacon is a production-style uptime monitoring app for a DevOps / Cloud portfolio: a public demo dashboard, FastAPI backend, PostgreSQL storage, Docker Compose runtime, and Ansible/Nginx deployment path for a single Ubuntu EC2 host.
+OpsBeacon is a production-style uptime monitoring app for a DevOps / Cloud portfolio: a public demo dashboard, FastAPI backend, PostgreSQL storage, Docker Compose local runtime, and Terraform/ECS deployment path.
 <!-- This file is the single source of truth for every agent: Codex reads it natively, Claude Code reads it via the CLAUDE.md symlink, Cursor reads it natively (plus .cursor/rules/000-core.mdc points here). Edit THIS file only. -->
 
 ## Source of truth
@@ -57,7 +57,8 @@ All planning lives in `docs/` — code follows docs, not the other way around:
 - `make migrate` — apply Alembic migrations
 - `make seed` — insert demo monitors idempotently
 - `docker compose config` — validate local Compose config
-- `ansible-playbook -i ansible/inventory.example.ini ansible/playbook.yml --syntax-check` — validate Ansible syntax
+- `make terraform-fmt` — validate Terraform formatting
+- `make terraform-validate` — validate Terraform configuration after `terraform init`
 
 ## Conventions
 
@@ -68,4 +69,4 @@ All planning lives in `docs/` — code follows docs, not the other way around:
 - Tests must mock outbound HTTP checks; no live third-party dependency in CI.
 - Demo seed data must be idempotent.
 - Docker runtime runs as a non-root user.
-- V2 infrastructure belongs in docs only until a future task.
+- V2 infrastructure lives under `infra/terraform`.

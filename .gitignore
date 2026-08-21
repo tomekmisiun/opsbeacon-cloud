@@ -15,9 +15,6 @@ dist/
 build/
 *.log
 
-# Local Ansible inventory may contain hostnames/IPs.
-ansible/inventory.ini
-
 # Local tooling
 /.agents/
 /.claude/
@@ -26,3 +23,10 @@ ansible/inventory.ini
 /CLAUDE.md
 /docs/
 /skills/
+
+# Terraform local state and plans
+infra/terraform/.terraform/
+infra/terraform/terraform.tfstate
+infra/terraform/terraform.tfstate.*
+infra/terraform/*.tfplan
+infra/terraform/*.auto.tfvars

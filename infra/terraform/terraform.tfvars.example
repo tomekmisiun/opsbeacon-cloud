@@ -1,0 +1,3 @@
+project     = "opsbeacon"
+environment = "prod"
+aws_region  = "eu-central-1"

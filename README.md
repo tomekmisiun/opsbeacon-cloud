@@ -2,7 +2,7 @@
 
 Production-style uptime monitoring platform built as a DevOps portfolio project.
 
-OpsBeacon is a public demo app for monitoring HTTP services. It uses FastAPI, PostgreSQL, Docker Compose, a separate worker process, Nginx, Ansible, and GitHub Actions.
+OpsBeacon is a public demo app for monitoring HTTP services. It uses FastAPI, PostgreSQL, Docker Compose for local development, a separate worker process, Terraform, ECS, ECR, and GitHub Actions.
 
 ## Features
 
@@ -17,17 +17,17 @@ OpsBeacon is a public demo app for monitoring HTTP services. It uses FastAPI, Po
 
 ```mermaid
 flowchart TD
-    Browser[Recruiter / Browser] --> Nginx
-    Nginx --> Web[FastAPI Web]
-    Web --> DB[(PostgreSQL)]
-    Worker[Worker] --> DB
+    Browser[Recruiter / Browser] --> ALB[Application Load Balancer]
+    ALB --> Web[ECS Web Task]
+    Web --> DB[(RDS PostgreSQL)]
+    Worker[ECS Worker Task] --> DB
     Worker --> Sites[Monitored websites]
 ```
 
-V1:
+Local:
 
 ```text
-Internet -> Nginx -> FastAPI container -> PostgreSQL container
+Browser -> FastAPI container -> PostgreSQL container
 ```
 
 ## Local Development
@@ -49,6 +49,8 @@ make test
 make lint
 make migrate
 make seed
+make terraform-fmt
+make terraform-validate
 ```
 
 ## API
@@ -102,35 +104,22 @@ Never commit production passwords, AWS credentials, SSH private keys, or `.env`.
 pytest
 ruff check .
 docker compose config
-ansible-playbook -i ansible/inventory.example.ini ansible/playbook.yml --syntax-check
+terraform -chdir=infra/terraform fmt -check
+terraform -chdir=infra/terraform validate
 ```
 
-GitHub Actions runs lint, tests, and Docker image build on pull requests and pushes to `main`.
+GitHub Actions runs lint, tests, Terraform validation, and Docker image build on pull requests and pushes to `main`.
 
-## AWS EC2 V1 Deployment
+## AWS V2 Infrastructure
 
-Create manually:
-
-1. Ubuntu EC2 instance
-2. SSH key pair
-3. Security Group allowing `22/tcp` SSH and `80/tcp` HTTP
-
-If HTTPS is configured later, allow `443/tcp`. Do not expose `5432` or `8000` publicly.
-
-Prepare inventory:
+Terraform lives in `infra/terraform`.
 
 ```bash
-cp ansible/inventory.example.ini ansible/inventory.ini
-ansible-galaxy collection install -r ansible/requirements.yml
+terraform -chdir=infra/terraform init
+terraform -chdir=infra/terraform plan
 ```
 
-Edit `ansible/inventory.ini`, then run:
-
-```bash
-ansible-playbook -i ansible/inventory.ini ansible/playbook.yml
-```
-
-Ansible installs Docker, Docker Compose plugin, Nginx, copies the app, starts Compose, and configures Nginx as a reverse proxy to `127.0.0.1:8000`.
+The first infrastructure slice creates ECR repositories for the existing `web` and `worker` container images. ECS, ALB, RDS, Route53, ACM, and CloudWatch are added in separate verified slices.
 
 ## Security Considerations
 
@@ -138,38 +127,16 @@ Ansible installs Docker, Docker Compose plugin, Nginx, copies the app, starts Co
 - Localhost, loopback, link-local, private, reserved, multicast, and unspecified IP literals are rejected.
 - TLS verification stays enabled.
 - HTTP checks use a timeout.
-- PostgreSQL is only inside Docker networking.
+- Local PostgreSQL is only inside Docker networking.
 - The Docker image runs as a non-root user.
 
 URL monitoring can introduce SSRF risk. V1 blocks obvious internal targets; production systems should add stricter DNS/IP resolution controls and network egress policy.
 
-## Current V1 Limitations
+## Current Limitations
 
 - No authentication or teams
 - No alerting
-- No HTTPS automation
-- No Terraform or managed AWS services
+- ECS, ALB, RDS, Route53, ACM, and CloudWatch are not fully provisioned yet
 - Worker is a simple loop, not a distributed scheduler
 
-## Planned V2
-
-V2 migrates infrastructure toward:
-
-```text
-Terraform
-AWS VPC
-ECR
-ECS Fargate
-Application Load Balancer
-RDS PostgreSQL
-CloudWatch
-Route53
-ACM
-```
-
-Evolution path:
-
-```text
-V1: EC2 + Ansible + Docker Compose
-V2: Terraform + ECS Fargate + managed AWS services
-```
+See `docs/CLOUD_MIGRATION.md` for the Phase 1 migration plan.
