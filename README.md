@@ -17,7 +17,7 @@ OpsBeacon is a public demo app for monitoring HTTP services. It uses FastAPI, Po
 
 ```mermaid
 flowchart TD
-    Browser[Recruiter / Browser] --> ALB[Application Load Balancer]
+    Browser[Browser] --> ALB[Application Load Balancer]
     ALB --> Web[ECS Web Task]
     Web --> DB[(RDS PostgreSQL)]
     Worker[ECS Worker Task] --> DB
